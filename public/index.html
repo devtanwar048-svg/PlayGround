@@ -1,0 +1,63 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover" />
+  <title>Arkenfall</title>
+  <style>
+    :root { --ink:#dce7df; --gold:#f1c27d; --green:#79b98a; --dark:#08110f; }
+    * { box-sizing:border-box; -webkit-tap-highlight-color:transparent; }
+    html,body { width:100%; height:100%; margin:0; overflow:hidden; background:#08110f; color:var(--ink); font-family:Georgia,"Times New Roman",serif; }
+    canvas { position:absolute; inset:0; width:100%; height:100%; touch-action:none; }
+    #ui { position:absolute; inset:0; pointer-events:none; }
+    .top { position:absolute; top:max(10px,env(safe-area-inset-top)); left:50%; transform:translateX(-50%); width:min(420px,calc(100% - 24px)); }
+    #level { position:absolute; left:50%; top:0; transform:translateX(-50%); color:#aebbad; font-size:11px; letter-spacing:3px; text-transform:uppercase; text-shadow:0 2px 3px #000; }
+    .bar { height:10px; border:2px solid #0b1210; background:#151b18; box-shadow:0 2px 8px #000a,inset 0 0 0 1px #6d776c55; overflow:hidden; }
+    #xpbar { margin-top:18px; }
+    #xpfill { height:100%; width:0%; background:linear-gradient(90deg,#7eaa88,#bdd09e); transition:width .15s; }
+    .stats { position:absolute; top:47px; left:12px; display:flex; flex-direction:column; gap:5px; text-shadow:0 2px 4px #000,0 0 8px #000; }
+    .health { display:flex; align-items:center; gap:7px; }
+    .heart { width:13px; height:13px; background:#a64d4d; transform:rotate(45deg); border:2px solid #d49278; box-shadow:0 2px 5px #000; }
+    .heart:before,.heart:after{content:"";position:absolute;width:8px;height:8px;border-radius:50%;background:inherit}.heart:before{left:-5px}.heart:after{top:-5px}
+    #hptext { font-size:14px; }
+    #timer { position:absolute; top:12px; right:12px; color:#e7dfc2; font-size:15px; letter-spacing:1px; text-shadow:0 2px 5px #000; }
+    .joystick { position:absolute; left:24px; bottom:max(28px,env(safe-area-inset-bottom)); width:132px; height:132px; border-radius:50%; pointer-events:auto; opacity:.78; border:1px solid #a9c1aa22; background:radial-gradient(circle,#8eb19a18 0 43%,#0b151399 44% 100%); }
+    .stick { position:absolute; width:62px; height:62px; left:35px; top:35px; border-radius:50%; background:radial-gradient(circle at 38% 32%,#a9bda6,#52685a); border:2px solid #bdccb8; box-shadow:0 5px 15px #000a,inset 0 0 12px #d6dfc733; }
+    #dash { position:absolute; right:26px; bottom:max(38px,env(safe-area-inset-bottom)); width:92px; height:92px; border-radius:50%; pointer-events:auto; border:2px solid #c1c9b0; background:radial-gradient(circle,#71896bd9,#26372eeb); color:#edf1dc; font:700 13px Georgia; text-transform:uppercase; letter-spacing:1px; box-shadow:0 6px 18px #000a,inset 0 0 12px #afc39d44; }
+    #dash:active { transform:scale(.94); }
+    #pause { position:absolute; top:max(10px,env(safe-area-inset-top)); right:58px; width:32px; height:32px; border:1px solid #adbd9e55; border-radius:50%; background:#17241eaa; color:#cbd4bd; pointer-events:auto; }
+    #center { position:absolute; inset:0; display:flex; align-items:center; justify-content:center; pointer-events:none; background:linear-gradient(#08110f88,#08110f22); }
+    .panel { pointer-events:auto; width:min(430px,calc(100% - 32px)); text-align:center; background:#0c1613ed; border:1px solid #78866e; box-shadow:0 20px 60px #000e,inset 0 0 35px #28382d55; padding:24px 18px 20px; }
+    .panel h1 { margin:0 0 4px; font-size:34px; letter-spacing:5px; color:#edf0d8; text-shadow:0 3px #000; }
+    .panel p { margin:8px 0 18px; color:#9eac9d; font-size:13px; }
+    .panel button { border:1px solid #9ba78e; background:linear-gradient(#52674e,#314136); color:#eff1d8; height:48px; min-width:170px; font:700 14px Georgia; letter-spacing:2px; text-transform:uppercase; box-shadow:0 6px 15px #0008; }
+    #upgrades { display:none; }
+    .choices { display:grid; grid-template-columns:repeat(3,1fr); gap:8px; margin-top:14px; }
+    .choice { min-height:115px; padding:10px 5px; border:1px solid #69785f; background:#18251f; color:#dfe5d2; }
+    .choice b { display:block; color:#e6c78d; font-size:13px; margin:7px 0; }
+    .choice span { font-size:11px; color:#aab8a5; }
+    .choice:active { background:#314735; }
+    .hidden { display:none!important; }
+  </style>
+</head>
+<body>
+  <canvas id="c"></canvas>
+  <div id="ui">
+    <div class="top"><div id="level">Level 1</div><div class="bar" id="xpbar"><div id="xpfill"></div></div></div>
+    <div class="stats"><div class="health"><div class="heart"></div><span id="hptext">100 / 100</span></div></div>
+    <div id="timer">00:00</div><button id="pause">Ⅱ</button>
+    <div class="joystick" id="joy"><div class="stick" id="stick"></div></div>
+    <button id="dash">Dash</button>
+  </div>
+  <div id="center">
+    <div class="panel" id="start">
+      <h1>ARKENFALL</h1><p>Survive the ash. Hold the line.</p><button id="play">Enter the Fall</button>
+    </div>
+    <div class="panel" id="upgrades">
+      <h2 style="margin:0;color:#dfe5d2">Choose a blessing</h2>
+      <div class="choices" id="choices"></div>
+    </div>
+  </div>
+<script src="game.js"></script>
+</body>
+</html>
