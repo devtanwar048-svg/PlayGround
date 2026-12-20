@@ -63,15 +63,14 @@ let W,H,ground,scale;
 function resize(){W=innerWidth;H=innerHeight;canvas.width=W*devicePixelRatio;canvas.height=H*devicePixelRatio;canvas.style.width=W+'px';canvas.style.height=H+'px';ctx.setTransform(devicePixelRatio,0,0,devicePixelRatio,0,0);ground=H*.76;scale=Math.max(.72,Math.min(1.25,W/1100));}
 resize();addEventListener('resize',resize);
 const keys={};
-function bindKey(code,on){addEventListener(code==='keydown'? 'keydown':'keyup',on)}
-addEventListener('keydown',e=>{keys[e.key.toLower]=true;if(['ArrowLeft','ArrowRight',' ','ArrowUp'].includes(e.key))e.prevent;e.preventDefault?.()});
-addEventListener('keyup',e=>keys[e.key.toLowerCase()]=false);
+addEventListener('keydown',e=>{const k=e.key.toLowerCase();keys[k]=true;if(['arrowleft','arrowright',' ','a','d','j','k','l','s'].includes(k))e.preventDefault();});
+addEventListener('keyup',e=>{keys[e.key.toLowerCase()]=false;});
 const input={left:false,right:false,block:false,punch:false,kick:false};
 document.querySelectorAll('[data-key]').forEach(el=>{
   const k=el.dataset.key;
   const down=e=>{e.preventDefault();input[k==='a'?'left':k==='d'?'right':k==='j'?'block':k==='k'?'punch':'kick']=true;el.classList.add('active')};
   const up=e=>{e.preventDefault();input[k==='a'?'left':k==='d'?'right':k==='j'?'block':k==='k'?'punch':'kick']=false;el.classList.remove('active')};
-  el.addEventListener('pointerdown',down);el.addEventListener('pointerup',up);el.addEventListener('pointerleave',up);
+  el.addEventListener('pointerdown',down);el.addEventListener('pointerup',up);el.addEventListener('pointercancel',up);el.addEventListener('lostpointercapture',up);
 });
 class Fighter{constructor(x,enemy,player){this.x=x;this.y=ground;this.vx=0;this.vy=0;this.health=100;this.enemy=enemy;this.player=player;this.facing=player?1:-1;this.state='idle';this.attackTime=0;this.cooldown=0;this.block=false;this.hitFlash=0;this.dust=[];}
 update(dt){
@@ -79,7 +78,8 @@ update(dt){
   if(!started)return;
   const near=Math.abs(this.x-this.enemy.x)<155*scale;
   if(this.player){
-    const left=input.left||(keys.arrowleft),right=input.right||(keys.arrowright);this.block=input.block||(keys['s']);
+    const left=input.left||(keys.arrowleft||keys.a),right=input.right||(keys.arrowright||keys.d);this.block=input.block||(keys.s||keys.j);
+
     if(left||right){this.vx+=( (right?1:0)-(left?1:0))*260*scale*dt;this.state=this.block?'block':'walk'}else this.vx*=Math.pow(.02,dt);
     if((input.punch||keys['k'])&&this.cooldown<=0) this.attack('punch');
     if((input.kick||keys['l'])&&this.cooldown<=0) this.attack('kick');
